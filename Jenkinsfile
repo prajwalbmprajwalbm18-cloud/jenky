@@ -1,11 +1,8 @@
-Jenkins
 
 pipeline {
     agent any
 
     environment {
-       
-
         DOCKER_IMAGE = 'tomcat-web-app2'
         IMAGE_TAG = 'latest'
         CONTAINER_NAME = 'my-python-container'
@@ -14,7 +11,21 @@ pipeline {
 
     stages {
 
-        // Stage 1: Build Docker Image
+        stage('Docker Environment Check') {
+            steps {
+                bat '''
+                    echo Windows User:
+                    whoami
+
+                    echo Docker Version:
+                    docker --version
+
+                    echo Docker Engine:
+                    docker info
+                '''
+            }
+        }
+
         stage('Build Docker Image') {
             steps {
                 bat '''
@@ -23,23 +34,6 @@ pipeline {
             }
         }
 
-        // Stage 2: Docker Environment Check
-        stage('Docker Environment Check') {
-            steps {
-                powershell '''
-                    Write-Host "Windows User:"
-                    whoami
-
-                    Write-Host "Docker Version:"
-                    docker --version
-
-                    Write-Host "Docker Engine:"
-                    docker info --format "{{.ServerVersion}}"
-                '''
-            }
-        }
-
-        // Stage 3: Deploy Container Locally
         stage('Deploy Container') {
             steps {
                 bat '''
@@ -55,6 +49,15 @@ pipeline {
                 '''
             }
         }
+
+        stage('Test Application') {
+            steps {
+                bat '''
+                    timeout /t 5 /nobreak
+                    curl -f http://localhost:5000
+                '''
+            }
+        }
     }
 
     post {
@@ -66,7 +69,7 @@ pipeline {
         }
 
         failure {
-            echo 'CI/CD Pipeline failed. Check the Console Output.'
+            echo 'Pipeline failed. Check Console Output.'
         }
 
         always {
